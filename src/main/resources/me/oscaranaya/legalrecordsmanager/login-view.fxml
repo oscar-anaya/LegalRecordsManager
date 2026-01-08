@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox alignment="CENTER" spacing="20.0" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="me.oscaranaya.legalrecordsmanager.LoginController">
+    <Label text="Welcome to Oscar's App" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-wrap: balance;"/>
+    <TextField fx:id="usernameField" promptText="Username" maxWidth="200"/>
+    <PasswordField fx:id="passwordField" promptText="Password" maxWidth="200"/>
+    <Button text="Load Filevine Report" onAction="#onLoginButtonClick"/>
+</VBox>
