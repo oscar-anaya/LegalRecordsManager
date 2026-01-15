@@ -20,7 +20,11 @@ jobs:
 
       - name: Generate Windows EXE with jpackage
         run: |
-          jpackage --input target/ `
+          # 1. Ensure the output directory exists
+          if (!(Test-Path output)) { New-Item -ItemType Directory -Path output }
+
+          # 2. Use the full path to the Java 21 jpackage to avoid version mismatch
+          & "${{ env.JAVA_HOME }}\bin\jpackage.exe" --input target/ `
                    --name LegalRecordsManager `
                    --main-jar LegalRecordsManager-1.0-SNAPSHOT.jar `
                    --main-class me.oscaranaya.legalrecordsmanager.MainLauncher `
