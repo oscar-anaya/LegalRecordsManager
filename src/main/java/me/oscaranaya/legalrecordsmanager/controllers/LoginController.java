@@ -7,6 +7,8 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Alert;
 
+import java.io.File;
+
 public class LoginController {
     @FXML private TextField usernameField;
     @FXML private PasswordField passwordField;
@@ -30,6 +32,8 @@ public class LoginController {
     private void loadReportAndProceed(User user) {
         String path = ReadFilevineReport.setPathToReport();
         if (path != null) {
+            File reportFile = new File(path);
+            user.setDefaultSavePath(reportFile.getParent()); // Saves the folder containing the report
             java.util.List<String> skips = new java.util.ArrayList<>();
             java.util.ArrayList<Client> clients = ReadFilevineReport.readReport(path, skips);
 

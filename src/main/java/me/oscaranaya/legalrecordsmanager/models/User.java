@@ -3,6 +3,7 @@ package me.oscaranaya.legalrecordsmanager;
 public class User {
     private String userName;
     private String password;
+    private String defaultSavePath;
 
     public User(String name) {
         this.userName = name;
@@ -17,5 +18,13 @@ public class User {
     }
     public String getPassword() {
         return password;
+    }
+
+    public String getDefaultSavePath() {
+        return defaultSavePath;
+    }
+
+    public void setDefaultSavePath(String defaultSavePath) {
+        this.defaultSavePath = defaultSavePath;
     }
 }

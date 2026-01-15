@@ -8,6 +8,8 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.util.Callback;
+
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -17,6 +19,7 @@ import javafx.stage.FileChooser;
 import de.siegmar.fastcsv.writer.CsvWriter;
 import java.nio.file.Path;
 import java.io.File;
+import javafx.fxml.FXMLLoader;
 
 /**
  * @author Oscar Anaya
@@ -37,21 +40,27 @@ public class MainController {
     private TableColumn<Client, Integer> providerCountColumn;
     @FXML
     private TableColumn<Client, String> taskDueColumn;
+    @FXML
+    private TextField clientSearchField;
+    @FXML
+    private TextField providerSearchField;
+
     private ObservableList<Client> masterData = FXCollections.observableArrayList();
+    private User currentUser;
     private FilteredList<Client> filteredData;
     private SortedList<Client> sortedData;
     private final int oldCaseMonths = 4;
 
     public void initializeDashboard(User user, List<Client> clients) {
-        int totalCases = clients.size();
+        this.currentUser = user;
 
         if (clients != null) {
             masterData.setAll(clients);
         }
+        int totalCases = clients.size();
 
-        // Create the object here!
+        // Create the FilteredList and bind to TableView
         filteredData = new FilteredList<>(masterData, p -> true);
-
         sortedData = new SortedList<>(filteredData);
         sortedData.comparatorProperty().bind(clientTable.comparatorProperty());
         clientTable.setItems(sortedData);
@@ -105,6 +114,8 @@ public class MainController {
                 + oldCasesCount + " Cases older than " + oldCaseMonths + " months.\n\n" + bigCasesCount + " Big cases.");
 
         clientTable.setStyle("-fx-focus-color: transparent; -fx-faint-focus-color: transparent;");
+
+        setupSearchFilters();
     }
 
     @FXML
@@ -181,9 +192,25 @@ public class MainController {
         });
     }
 
-    private void handleOpenClient(Client client) {
-        System.out.println("Switching to details for: " + client.getClientFullName());
-        // We will implement the screen switch logic in the next step
+    private void handleOpenClient(Client selectedClient) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("client-detail-view.fxml"));
+            javafx.scene.Parent root = loader.load();
+
+            // 1. Get the controller instance
+            ClientDetailController detailController = loader.getController();
+
+            // 2. PASS ALL THREE ARGUMENTS (This fixes the length error)
+            // Ensure 'currentUser' and 'masterData' are available in this class
+            detailController.initializeClientData(selectedClient, currentUser, masterData);
+
+            // 3. Switch the scene
+            javafx.stage.Stage stage = (javafx.stage.Stage) clientTable.getScene().getWindow();
+            stage.getScene().setRoot(root);
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 
     @FXML
@@ -242,5 +269,30 @@ public class MainController {
 
         alert.getDialogPane().setContent(textArea);
         alert.showAndWait();
+    }
+    private void setupSearchFilters() {
+        // Combine listeners for both search fields
+        clientSearchField.textProperty().addListener((obs, oldVal, newVal) -> updateFilter());
+        providerSearchField.textProperty().addListener((obs, oldVal, newVal) -> updateFilter());
+    }
+
+    private void updateFilter() {
+        String clientQuery = clientSearchField.getText().toLowerCase().trim();
+        String providerQuery = providerSearchField.getText().toLowerCase().trim();
+
+        filteredData.setPredicate(client -> {
+            // 1. Check Client Name Match (Exact or Partial)
+            boolean clientMatch = clientQuery.isEmpty() ||
+                    client.getClientFullName().toLowerCase().contains(clientQuery);
+
+            // 2. Check Provider Match (Partial search within the nested list)
+            boolean providerMatch = providerQuery.isEmpty() ||
+                    client.getMedProviders().stream().anyMatch(provider ->
+                            provider.getProviderName().toLowerCase().contains(providerQuery)
+                    );
+
+            // Result: Shows client if BOTH search conditions are met
+            return clientMatch && providerMatch;
+        });
     }
 }
