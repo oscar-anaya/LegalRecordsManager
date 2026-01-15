@@ -1,8 +1,10 @@
-package me.oscaranaya.legalrecordsmanager;
+package me.oscaranaya.legalrecordsmanager.utils;
 
 import java.util.ArrayList;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import me.oscaranaya.legalrecordsmanager.models.Client;
+import me.oscaranaya.legalrecordsmanager.models.MedicalProvider;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import java.io.*;
@@ -61,7 +63,7 @@ public class ReadFilevineReport {
                 // Extract key values for this row
                 String receivedDate = getCellValue(row.getCell(0));
                 String clientId = getCellValue(row.getCell(1));
-                String clientName = getCellValue(row.getCell(2));
+                String clientName = getCellValue(row.getCell(3));
 
                 // Row-level skip: check if records were already received
                 if (!receivedDate.isEmpty()) {
@@ -78,27 +80,28 @@ public class ReadFilevineReport {
                     client = new Client(
                             clientId,                     // Col 1
                             clientName,                   // Col 2
-                            getCellValue(row.getCell(3)), // DOB
-                            getCellValue(row.getCell(4)), // SSN
-                            getCellValue(row.getCell(5)), // Address
-                            getCellValue(row.getCell(6)), // Follow-up Task
-                            getCellValue(row.getCell(7)), // Firm Name (Shifted for your column map)
-                            getCellValue(row.getCell(8)), // Project Phase
-                            getCellValue(row.getCell(9)), // Phase Date
-                            getCellValue(row.getCell(10)) // Hashtag
+                            getCellValue(row.getCell(2)),//DOA
+                            getCellValue(row.getCell(4)), // DOB
+                            getCellValue(row.getCell(5)), // SSN
+                            getCellValue(row.getCell(6)), // Address
+                            getCellValue(row.getCell(7)), // Follow-up Task
+                            getCellValue(row.getCell(8)), // Firm Name (Shifted for your column map)
+                            getCellValue(row.getCell(9)), // Project Phase
+                            getCellValue(row.getCell(10)), // Phase Date
+                            getCellValue(row.getCell(11)) // Hashtag
                     );
                     clientMap.put(clientId, client);
                 }
 
                 // 3. Add the Medical Provider from this row to the client
                 MedicalProvider provider = new MedicalProvider(
-                        getCellValue(row.getCell(11)), // Provider Name
-                        getCellValue(row.getCell(12)), // Ordered Date
-                        getCellValue(row.getCell(13)), // Address
-                        getCellValue(row.getCell(14)), // Fax
-                        getCellValue(row.getCell(15)), // Email
-                        getCellValue(row.getCell(16)), // Notes
-                        getCellValue(row.getCell(17))  // Detail Notes
+                        getCellValue(row.getCell(12)), // Provider Name
+                        getCellValue(row.getCell(13)), // Ordered Date
+                        getCellValue(row.getCell(14)), // Address
+                        getCellValue(row.getCell(15)), // Fax
+                        getCellValue(row.getCell(16)), // Email
+                        getCellValue(row.getCell(17)), // Notes
+                        getCellValue(row.getCell(18))  // Detail Notes
                 );
 
                 client.addMedProvider(provider);

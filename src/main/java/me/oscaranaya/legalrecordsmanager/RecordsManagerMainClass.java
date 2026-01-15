@@ -4,11 +4,10 @@ import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import me.oscaranaya.legalrecordsmanager.models.Client;
+
 import java.io.*;
 import java.util.ArrayList;
-import java.util.List;
-
-import com.lowagie.text.Document;
 
 /**
  * @author Oscar Anaya
@@ -35,23 +34,4 @@ public class RecordsManagerMainClass extends Application implements Serializable
         stage.setScene(scene);
         stage.show();
     }
-/*
-    private void showSkippedItems(List<String> skips) {
-        javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.INFORMATION);
-        alert.setTitle("Import Summary");
-        alert.setHeaderText(skips.size() + " clients were completely excluded.");
-
-        StringBuilder sb = new StringBuilder("The following clients were not imported because ALL their records are already marked as 'Received':\n\n");
-        for (String item : skips) {
-            sb.append("• ").append(item).append("\n");
-        }
-
-        javafx.scene.control.TextArea textArea = new javafx.scene.control.TextArea(sb.toString());
-        textArea.setEditable(false);
-        textArea.setWrapText(true);
-        textArea.setPrefHeight(300);
-
-        alert.getDialogPane().setContent(textArea);
-        alert.showAndWait();
-    }*/
 }

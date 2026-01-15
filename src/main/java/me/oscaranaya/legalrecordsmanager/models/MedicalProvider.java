@@ -1,4 +1,4 @@
-package me.oscaranaya.legalrecordsmanager;
+package me.oscaranaya.legalrecordsmanager.models;
 
 /**
  * @author Oscar Anaya

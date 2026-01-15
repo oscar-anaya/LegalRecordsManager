@@ -1,6 +1,5 @@
-package me.oscaranaya.legalrecordsmanager;
+package me.oscaranaya.legalrecordsmanager.models;
 
-import java.time.Period;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -12,6 +11,7 @@ import java.util.List;
 
 public class Client implements Comparable<Client>{
     private final String caseID;
+    private final String accidentDate;
     private final String clientFullName;
     private final String clientDOB;
     private final String clientSSN;
@@ -24,9 +24,10 @@ public class Client implements Comparable<Client>{
     private List<MedicalProvider> medProvidersList;
     private int numMedItems;
 
-    public Client(String id, String name, String dob, String ssn, String address, String followUpDate, String firm, String phase, String phaseDate, String Hashtag) {
+    public Client(String id, String name, String doa, String dob, String ssn, String address, String followUpDate, String firm, String phase, String phaseDate, String Hashtag) {
 
         this.caseID = id;
+        this.accidentDate = doa;
         this.clientFullName = name;
         this.clientDOB = dob;
         this.clientSSN = ssn;
@@ -42,6 +43,7 @@ public class Client implements Comparable<Client>{
     public String getCaseID() {
         return caseID;
     }
+    public String getAccidentDate() {return accidentDate;}
     public String getClientFullName() {
         return clientFullName;
     }

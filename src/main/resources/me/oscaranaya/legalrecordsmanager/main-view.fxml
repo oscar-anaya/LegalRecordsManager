@@ -5,13 +5,14 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<HBox xmlns="http://javafx.com/javafx/24.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="me.oscaranaya.legalrecordsmanager.MainController">
+<HBox minHeight="1050.0" prefHeight="1050.0" xmlns="http://javafx.com/javafx/24.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="me.oscaranaya.legalrecordsmanager.controllers.MainController">
    <children>
-      <VBox prefHeight="1080.0" prefWidth="200.0" spacing="20.0">
+      <VBox alignment="TOP_CENTER" minHeight="1050.0" prefHeight="1050.0" prefWidth="450.0" spacing="20.0">
           <padding>
               <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
           </padding>
@@ -23,6 +24,8 @@
          <Button fx:id="litigationButton" layoutX="150.0" layoutY="50.0" onAction="#onLitigationButtonClick" prefHeight="50.0" prefWidth="150.0" text="Litigation" />
          <Button fx:id="oldCaseButton" layoutX="150.0" layoutY="50.0" onAction="#onOldCasesButtonClick" prefHeight="50.0" prefWidth="150.0" text="Old Cases" />
          <Button fx:id="allCasesButton" layoutX="150.0" layoutY="50.0" onAction="#onShowAllClick" prefHeight="50.0" prefWidth="150.0" text="Show All Cases" wrapText="true" />
+         <TextField fx:id="clientSearchField" maxWidth="150.0" promptText="Client Search" />
+         <TextField fx:id="providerSearchField" maxWidth="150.0" promptText="Provider Search" />
          <Button fx:id="printButton" layoutX="150.0" layoutY="50.0" onAction="#onPrintButtonClick" prefHeight="50.0" prefWidth="150.0" text="Print" />
       </VBox>
       <TableView fx:id="clientTable" HBox.hgrow="ALWAYS">

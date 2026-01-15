@@ -1,4 +1,4 @@
-package me.oscaranaya.legalrecordsmanager;
+package me.oscaranaya.legalrecordsmanager.controllers;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -17,9 +17,12 @@ import javafx.scene.layout.HBox;
 import javafx.scene.control.TableCell;
 import javafx.stage.FileChooser;
 import de.siegmar.fastcsv.writer.CsvWriter;
-import java.nio.file.Path;
+
 import java.io.File;
 import javafx.fxml.FXMLLoader;
+import me.oscaranaya.legalrecordsmanager.models.Client;
+import me.oscaranaya.legalrecordsmanager.models.User;
+import me.oscaranaya.legalrecordsmanager.utils.AuditLogger;
 
 /**
  * @author Oscar Anaya
@@ -110,7 +113,7 @@ public class MainController {
                 .filter(client -> client.getClientHashtag() != null && client.getClientHashtag().contains("#BIGCase"))
                 .count();
         // Update the UI Label with the fresh counts
-        welcomeText.setText("Hello " + user.getUserName() + "!\n\n You are managing " + totalCases + " cases.\n\n"
+        welcomeText.setText("Hello " + user.getUsername() + "!\n\n You are managing " + totalCases + " cases.\n\n"
                 + oldCasesCount + " Cases older than " + oldCaseMonths + " months.\n\n" + bigCasesCount + " Big cases.");
 
         clientTable.setStyle("-fx-focus-color: transparent; -fx-faint-focus-color: transparent;");
@@ -193,8 +196,12 @@ public class MainController {
     }
 
     private void handleOpenClient(Client selectedClient) {
+        // PHI ACCESS LOG
+        AuditLogger.log(currentUser.getUsername(), "PHI_ACCESS",
+                "Opened Client: " + selectedClient.getClientFullName() + " (ID: " + selectedClient.getCaseID() + ")");
+
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("client-detail-view.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/me/oscaranaya/legalrecordsmanager/client-detail-view.fxml"));
             javafx.scene.Parent root = loader.load();
 
             // 1. Get the controller instance

@@ -1,17 +1,24 @@
-package me.oscaranaya.legalrecordsmanager;
+package me.oscaranaya.legalrecordsmanager.controllers;
 
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
-import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import me.oscaranaya.legalrecordsmanager.models.Client;
+import me.oscaranaya.legalrecordsmanager.models.LetterOptions;
+import me.oscaranaya.legalrecordsmanager.models.MedicalProvider;
+import me.oscaranaya.legalrecordsmanager.models.User;
+import me.oscaranaya.legalrecordsmanager.utils.AuditLogger;
+import me.oscaranaya.legalrecordsmanager.utils.LetterGenerator;
 
 import java.io.File;
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.List;
 
 public class ClientDetailController {
@@ -28,9 +35,11 @@ public class ClientDetailController {
     @FXML private Button secondReqBtn, over30Btn, missingBillBtn;
     @FXML private Button printBtn;
     @FXML private ListView<String> additionalFilesList;
-
     @FXML private TableView<MedicalProvider> providerTable;
     @FXML private TableColumn<MedicalProvider, String> providerNameCol, orderedDateCol, faxCol, emailCol, notesCol, instructionsCol;
+    @FXML private CheckBox useCustomDateCheck;
+    @FXML private HBox dateRangeBox; // The container for your DatePickers
+    @FXML private DatePicker startDatePicker, endDatePicker;
 
     // --- DATA ---
     private Client currentClient;
@@ -49,20 +58,28 @@ public class ClientDetailController {
         requestTypeCombo.getItems().setAll(LetterOptions.RequestType.values());
         deliveryCombo.getItems().setAll(LetterOptions.DeliveryMethod.values());
 
-        // 2. Set default values
-        typeCombo.setValue(LetterOptions.LetterType.REQUEST);
+        // 2. Set initial default values
+        typeCombo.setValue(LetterOptions.LetterType.REQUEST_LETTER);
         requestTypeCombo.setValue(LetterOptions.RequestType.RECORDS);
         deliveryCombo.setValue(LetterOptions.DeliveryMethod.FAX);
 
-        // 3. Setup logic for Affidavit fields (only show if LetterType is AFFIDAVIT)
+        // 3. UI Logic: Toggle Affidavit fields (only show if LetterType is AFFIDAVIT)
         affidavitFields.managedProperty().bind(typeCombo.valueProperty().isEqualTo(LetterOptions.LetterType.AFFIDAVIT));
         affidavitFields.visibleProperty().bind(typeCombo.valueProperty().isEqualTo(LetterOptions.LetterType.AFFIDAVIT));
 
-        // 4. Bind Checkboxes directly to the LetterOptions properties
+        // 4. Data Binding: Link UI Checkboxes/Pickers to the LetterOptions model
+        // This ensures that when you click/type, the 'options' object is updated automatically
         omitHitechCheck.selectedProperty().bindBidirectional(options.omitHitechProperty());
         needsAttestationCheck.selectedProperty().bindBidirectional(options.needsAttestationProperty());
+        useCustomDateCheck.selectedProperty().bindBidirectional(options.useCustomDateProperty());
+        startDatePicker.valueProperty().bindBidirectional(options.customStartDateProperty());
+        endDatePicker.valueProperty().bindBidirectional(options.customEndDateProperty());
 
-        // 5. Setup Medical Provider Table Columns
+        // 5. UI Logic: Toggle Date Range visibility based on checkbox
+        dateRangeBox.visibleProperty().bind(useCustomDateCheck.selectedProperty());
+        dateRangeBox.managedProperty().bind(useCustomDateCheck.selectedProperty());
+
+        // 6. Setup Medical Provider Table Columns
         providerNameCol.setCellValueFactory(new PropertyValueFactory<>("providerName"));
         orderedDateCol.setCellValueFactory(new PropertyValueFactory<>("orderedDate"));
         faxCol.setCellValueFactory(new PropertyValueFactory<>("providerFax"));
@@ -70,15 +87,19 @@ public class ClientDetailController {
         notesCol.setCellValueFactory(new PropertyValueFactory<>("providerNotes"));
         instructionsCol.setCellValueFactory(new PropertyValueFactory<>("providerInstructions"));
 
-        // Only shows Court/Case fields if "Affidavit" is selected in typeCombo
-        affidavitFields.managedProperty().bind(typeCombo.valueProperty().isEqualTo(LetterOptions.LetterType.AFFIDAVIT));
-        affidavitFields.visibleProperty().bind(typeCombo.valueProperty().isEqualTo(LetterOptions.LetterType.AFFIDAVIT));
-
-        // Any change to options.getAdditionalFiles() will now reflect in the UI automatically
+        // 7. Additional Documents List
         additionalFilesList.setItems(options.getAdditionalFiles());
 
-        // Disables the print button until a provider is actually selected in the table
+        // 8. Security/UX: Disable print button until a provider is selected in the table
         printBtn.disableProperty().bind(providerTable.getSelectionModel().selectedItemProperty().isNull());
+
+        // 9. Date Reset Logic: If checkbox is turned off, reset the dates to default
+        useCustomDateCheck.selectedProperty().addListener((obs, oldVal, newVal) -> {
+            if (!newVal && currentClient != null) {
+                // Reset to current date as the end date; start date logic handled in Template
+                endDatePicker.setValue(LocalDate.now());
+            }
+        });
     }
 
     /**
@@ -156,18 +177,15 @@ public class ClientDetailController {
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Save Request Letter");
 
-        // Set a suggested default name
         String suggestedName = (currentClient.getClientFullName() + "_" + selected.getProviderName())
                 .replaceAll("[^a-zA-Z0-9_]", "_") + ".pdf";
         fileChooser.setInitialFileName(suggestedName);
 
-        // Set initial directory to the one used for the report
         if (currentUser.getDefaultSavePath() != null) {
             File initialDir = new File(currentUser.getDefaultSavePath());
             if (initialDir.exists()) fileChooser.setInitialDirectory(initialDir);
         }
 
-        // Only show PDF files in the "Save as type" dropdown
         fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF Files", "*.pdf"));
 
         // 2. Show the "Save As" window
@@ -182,16 +200,73 @@ public class ClientDetailController {
             // Pass the chosen file path to your generator
             LetterGenerator.generate(currentClient, selected, options, currentUser, fileToSave.getAbsolutePath());
 
-            new Alert(Alert.AlertType.INFORMATION, "Letter saved successfully!").show();
+            // 2026 Audit Requirement: Log the generation event
+            AuditLogger.log(currentUser.getUsername(), "PDF_GENERATION",
+                    "Created letter for Provider: " + selected.getProviderName() +
+                            " regarding Client: " + currentClient.getCaseID());
+
+            // 3. ENHANCED 3-BUTTON SUCCESS POP-UP
+            ButtonType openButton = new ButtonType("Open Letter");
+            ButtonType folderButton = new ButtonType("Open Folder");
+            ButtonType okButton = new ButtonType("OK", ButtonBar.ButtonData.OK_DONE);
+
+            Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+            alert.setTitle("Success");
+            alert.setHeaderText("Letter saved successfully!");
+            alert.setContentText("File: " + fileToSave.getName());
+
+            // Link the buttons to the alert
+            alert.getButtonTypes().setAll(openButton, folderButton, okButton);
+
+            // Handle the user choice
+            alert.showAndWait().ifPresent(response -> {
+                if (response == openButton) {
+                    openDocument(fileToSave);
+                } else if (response == folderButton) {
+                    // Opens the directory containing the file
+                    openDocument(fileToSave.getParentFile());
+                }
+            });
         }
     }
+
+    /**
+     * Opens the generated PDF using the system's default PDF viewer.
+     * Cross-platform 2026 file opener. Works on Windows, Mac, and Linux (Ubuntu).
+     */
+    private void openDocument(File file) {
+        if (file == null || !file.exists()) return;
+
+        // Use a background thread to keep the UI responsive
+        new Thread(() -> {
+            try {
+                String os = System.getProperty("os.name").toLowerCase();
+
+                if (os.contains("linux")) {
+                    // Standard for Ubuntu 2026: xdg-open is the most stable
+                    new ProcessBuilder("xdg-open", file.getAbsolutePath()).start();
+                } else if (java.awt.Desktop.isDesktopSupported()) {
+                    // Standard for Windows and macOS
+                    java.awt.Desktop.getDesktop().open(file);
+                } else {
+                    System.err.println("Audit: System Desktop API not supported.");
+                }
+            } catch (Exception e) {
+                // If anything goes wrong, log it and alert the user safely
+                javafx.application.Platform.runLater(() -> {
+                    new Alert(Alert.AlertType.ERROR, "Could not open path: " + e.getMessage()).show();
+                });
+            }
+        }).start();
+    }
+
 
     /**
      * Switches back to the Main Dashboard list
      */
     @FXML
     private void onGoBack() throws IOException {
-        FXMLLoader loader = new FXMLLoader(getClass().getResource("main-view.fxml"));
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/me/oscaranaya/legalrecordsmanager/main-view.fxml"));
         javafx.scene.Parent root = loader.load();
 
         MainController mainController = loader.getController();
@@ -207,19 +282,22 @@ public class ClientDetailController {
     private void onChooseHipaaClick() {
         FileChooser chooser = new FileChooser();
         chooser.setTitle("Select HIPAA Template");
-
-        // Set filter to only show PDF files
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF Files", "*.pdf"));
 
-        // Open in the default save path for speed
         if (currentUser.getDefaultSavePath() != null) {
-            chooser.setInitialDirectory(new File(currentUser.getDefaultSavePath()));
+            File initDir = new File(currentUser.getDefaultSavePath());
+            if (initDir.exists()) chooser.setInitialDirectory(initDir);
         }
 
-        // Blocking call that returns the selected file
-        File file = chooser.showOpenDialog(null);
+        // Modal dialogue: Blocks the app until a selection is made
+        File file = chooser.showOpenDialog(typeCombo.getScene().getWindow());
+
         if (file != null) {
             options.setHipaaPath(file.getAbsolutePath());
+
+            // 2026 Audit Requirement: Log the specific file name selected
+            AuditLogger.log(currentUser.getUsername(), "FILE_SELECTED",
+                    "Sideload HIPAA selected: " + file.getName());
         }
     }
 
@@ -229,36 +307,30 @@ public class ClientDetailController {
         chooser.setTitle("Sideload Additional PDF Documents");
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF Files", "*.pdf"));
 
-        // Allows selecting multiple files at once
-        List<File> files = chooser.showOpenMultipleDialog(null);
-        if (files != null) {
-            for (File f : files) {
-                // Add paths to your ObservableList for the UI to see them
-                options.getAdditionalFiles().add(f.getAbsolutePath());
-            }
-        }
-    }
-
-    //For the additional docs
-    @FXML
-    private void onAddAdditionalDocsClick(ActionEvent event) {
-        FileChooser chooser = new FileChooser();
-        chooser.setTitle("Sideload Additional PDF Documents");
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF Files", "*.pdf"));
-
-        // Set initial directory to report location if available
+        // 1. Set the initial folder (The "Step 2" logic)
         if (currentUser != null && currentUser.getDefaultSavePath() != null) {
             File initialDir = new File(currentUser.getDefaultSavePath());
-            if (initialDir.exists()) {
+            // Verify the directory exists before setting it
+            if (initialDir.exists() && initialDir.isDirectory()) {
                 chooser.setInitialDirectory(initialDir);
             }
         }
 
-        java.util.List<File> files = chooser.showOpenMultipleDialog(null);
+        // 2. CRITICAL FIX: Pass the Stage (window) handle instead of 'null'
+        // This forces the OS to respect the initialDirectory setting
+        java.util.List<File> files = chooser.showOpenMultipleDialog(printBtn.getScene().getWindow());
+
         if (files != null) {
             for (File f : files) {
-                options.getAdditionalFiles().add(f.getAbsolutePath());
+                // Avoid duplicates in the list
+                if (!options.getAdditionalFiles().contains(f.getAbsolutePath())) {
+                    options.getAdditionalFiles().add(f.getAbsolutePath());
+                }
             }
+
+            // 2026 Audit: Log the selection of additional files
+            AuditLogger.log(currentUser.getUsername(), "ADDITIONAL_DOCS_ADDED",
+                    "Count: " + files.size());
         }
     }
 

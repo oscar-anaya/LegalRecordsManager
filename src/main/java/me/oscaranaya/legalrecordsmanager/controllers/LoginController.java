@@ -1,4 +1,4 @@
-package me.oscaranaya.legalrecordsmanager;
+package me.oscaranaya.legalrecordsmanager.controllers;
 
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -6,6 +6,10 @@ import javafx.scene.Scene;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Alert;
+import me.oscaranaya.legalrecordsmanager.models.Client;
+import me.oscaranaya.legalrecordsmanager.utils.AuditLogger;
+import me.oscaranaya.legalrecordsmanager.utils.ReadFilevineReport;
+import me.oscaranaya.legalrecordsmanager.models.User;
 
 import java.io.File;
 
@@ -19,13 +23,14 @@ public class LoginController {
         String password = passwordField.getText();
         User user = new User(username);
 
-        // 1. Check credentials (hardcoded for now)
-        if (user.getUserName().equalsIgnoreCase(username) && user.getPassword().equals(password)) {
-            // 2. ONLY IF password is correct, prompt for the report file
-            loadReportAndProceed(new User(username));
+        if (user.getFullName() != null && user.authenticate(password)) {
+            // SUCCESS LOG
+            AuditLogger.log(username, "LOGIN_SUCCESS", "User session started.");
+            loadReportAndProceed(user);
         } else {
-            // 3. Show error if wrong
-            showError("Invalid login credentials. Access denied.");
+            // FAILURE LOG
+            AuditLogger.log(username, "LOGIN_FAILURE", "Attempted login with incorrect credentials.");
+            showError("Invalid login credentials.");
         }
     }
 
@@ -51,7 +56,7 @@ public class LoginController {
     private void switchToMainScreen(User user, java.util.ArrayList<Client> clients, java.util.List<String> skips) {
         try {
             // 1. Load the main dashboard FXML
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("main-view.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/me/oscaranaya/legalrecordsmanager/main-view.fxml"));
             javafx.scene.Parent root = loader.load();
 
             // 2. Get the MainController and inject the data

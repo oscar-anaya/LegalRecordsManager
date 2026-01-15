@@ -1,17 +1,19 @@
-package me.oscaranaya.legalrecordsmanager;
+package me.oscaranaya.legalrecordsmanager.models;
 
 import javafx.beans.property.*;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
+import java.time.LocalDate;
+
 public class LetterOptions {
 
     // --- ENUMS FOR CATEGORIES ---
-    public enum LetterType { REQUEST, FOLLOW_UP_30_DAY, AFFIDAVIT }
+    public enum LetterType {REQUEST_LETTER, FOLLOW_UP_30_DAY, AFFIDAVIT }
     public enum RequestType { HIPAA_ONLY, BILL, RECORDS, BILL_AND_RECORDS, BILL_HEALTH_INS, BILL_RECORDS_HEALTH_INS }
     public enum DeliveryMethod { PORTAL_MAIL_MRO, EMAIL, FAX }
 
-    private ObjectProperty<LetterType> letterType = new SimpleObjectProperty<>(LetterType.REQUEST);
+    private ObjectProperty<LetterType> letterType = new SimpleObjectProperty<>(LetterType.REQUEST_LETTER);
     private ObjectProperty<RequestType> requestType = new SimpleObjectProperty<>(RequestType.RECORDS);
     private ObjectProperty<DeliveryMethod> deliveryMethod = new SimpleObjectProperty<>(DeliveryMethod.FAX);
 
@@ -38,6 +40,10 @@ public class LetterOptions {
 
     private final ObservableList<String> additionalFiles = FXCollections.observableArrayList();
 
+    //custom date picker variables
+    private final BooleanProperty useCustomDate = new SimpleBooleanProperty(false);
+    private final ObjectProperty<LocalDate> customStartDate = new SimpleObjectProperty<>();
+    private final ObjectProperty<LocalDate> customEndDate = new SimpleObjectProperty<>();
 
     // --- LOGIC: COMBINE SELECTED MESSAGES FOR PDF ---
     public String getFinalFaxMessage() {
@@ -103,4 +109,13 @@ public class LetterOptions {
     public ObservableList<String> getAdditionalFiles() {
         return additionalFiles;
     }
+
+    // For the Checkbox
+    public BooleanProperty useCustomDateProperty() { return useCustomDate; }
+    public boolean isUseCustomDate() { return useCustomDate.get(); }
+    public void setUseCustomDate(boolean value) { this.useCustomDate.set(value); }
+
+    // For the DatePickers
+    public ObjectProperty<LocalDate> customStartDateProperty() { return customStartDate; }
+    public ObjectProperty<LocalDate> customEndDateProperty() { return customEndDate; }
 }

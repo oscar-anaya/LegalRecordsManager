@@ -3,7 +3,7 @@
 <?import javafx.scene.layout.*?>
 
 <VBox alignment="CENTER" spacing="20.0" xmlns:fx="http://javafx.com/fxml"
-      fx:controller="me.oscaranaya.legalrecordsmanager.LoginController">
+      fx:controller="me.oscaranaya.legalrecordsmanager.controllers.LoginController">
     <Label text="Welcome to Oscar's App" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-wrap: balance;"/>
     <TextField fx:id="usernameField" promptText="Username" maxWidth="200"/>
     <PasswordField fx:id="passwordField" promptText="Password" maxWidth="200"/>

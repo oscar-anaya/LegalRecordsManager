@@ -1,5 +1,12 @@
-package me.oscaranaya.legalrecordsmanager;
+package me.oscaranaya.legalrecordsmanager.utils;
 
+import me.oscaranaya.legalrecordsmanager.models.Client;
+import me.oscaranaya.legalrecordsmanager.models.LetterOptions;
+import me.oscaranaya.legalrecordsmanager.models.MedicalProvider;
+import me.oscaranaya.legalrecordsmanager.models.User;
+import me.oscaranaya.legalrecordsmanager.templates.BaseLetterTemplate;
+import me.oscaranaya.legalrecordsmanager.templates.LetterTemplateFactory;
+import me.oscaranaya.legalrecordsmanager.templates.HIPAATemplate;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.multipdf.Overlay;
 import org.apache.pdfbox.pdmodel.*;
@@ -34,75 +41,87 @@ public class LetterGenerator {
     private static final PDType1Font FONT_REG = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
 
     public static void generate(Client client, MedicalProvider provider, LetterOptions options, User user, String finalPath) {
+        // 1. We still use a temp file to "bake" the letter before merging extra docs
+        File tempFile = new File(finalPath + ".tmp");
 
-        File finalFile = new File(finalPath);
+        try {
+            // Step A: Draw the Letter and Sideload the HIPAA
+            try (PDDocument mainDoc = new PDDocument()) {
+                BaseLetterTemplate template = LetterTemplateFactory.getTemplate(options.getRequestType());
+                template.drawContent(mainDoc, client, provider, options, user);
 
-        try (PDDocument mainDoc = new PDDocument()) {
+                // This method fills the HIPAA and imports pages into mainDoc
+                overlaySideloadedBundle(mainDoc, client, provider, options, user);
 
-            // 1. Page 1: Fax Cover (if selected)
-            if (options.getDeliveryMethod() == LetterOptions.DeliveryMethod.FAX) {
-                generateFaxCover(mainDoc, client, provider, options);
+                mainDoc.save(tempFile);
             }
 
-            // 2. Page 2: Request Letter
-            generateRequestLetter(mainDoc, client, provider, options);
+            // Step B: Merge Additional Docs using the 3.0.3 Merger
+            org.apache.pdfbox.multipdf.PDFMergerUtility merger = new org.apache.pdfbox.multipdf.PDFMergerUtility();
+            merger.setDestinationFileName(finalPath);
 
-            // 3. Sideloaded HIPAA/HITECH Bundle (Page 3 & 4)
-            overlaySideloadedBundle(mainDoc, client, provider, options);
+            // Add the generated letter
+            merger.addSource(tempFile);
 
-            // 4. Any Additional PDFs
-            // We can implement a loop for options.getAdditionalFiles() later
+            // Add any extra PDFs Oscar/Raul chose
+            for (String addPath : options.getAdditionalFiles()) {
+                merger.addSource(new File(addPath));
+            }
 
-            mainDoc.save(finalFile);
-            System.out.println("Letter successfully created at: " + finalFile.getAbsolutePath());
+            // --- THE FIX ---
+            // Passing null tells PDFBox 3.0 to use the default StreamCache,
+            // which avoids the restricted org.apache.pdfbox.io package.
+            merger.mergeDocuments(null);
+
+            // 2. Cleanup and Audit
+            tempFile.delete();
+            System.out.println("Audit: Document finalized successfully at " + finalPath);
 
         } catch (IOException e) {
-            e.printStackTrace();
+            System.err.println("Merge Error: " + e.getMessage());
         }
     }
 
-    private static void overlaySideloadedBundle(PDDocument mainDoc, Client client, MedicalProvider provider, LetterOptions options) throws IOException {
-        String path = options.getHipaaPath();
-        if (path == null || path.isBlank()) return;
+    /**
+     * Streamlined 2026 Sideloading:
+     * Fills the specific identifiers onto whatever PDF you picked,
+     * then merges it into the main letter.
+     */
+    private static void overlaySideloadedBundle(PDDocument mainDoc, Client client, MedicalProvider provider, LetterOptions options, User user) {
+        // 1. Get the path assigned from your FileChooser (Choose Documents button)
+        String selectedPath = options.getHipaaPath();
 
-        File bundleFile = new File(path);
-        if (!bundleFile.exists()) return;
+        if (selectedPath == null || selectedPath.isEmpty()) {
+            System.out.println("Audit: Skipping sideload. No file selected.");
+            return;
+        }
 
-        try (PDDocument bundleTemplate = Loader.loadPDF(bundleFile)) {
-            int actualPageCount = bundleTemplate.getNumberOfPages();
-            Map<Integer, String> specificPageOverlays = new HashMap<>();
+        File hipaaFile = new File(selectedPath);
+        if (!hipaaFile.exists()) {
+            System.err.println("CRITICAL: Sideload file missing at: " + selectedPath);
+            return;
+        }
 
-            // Layer 1: HIPAA Text
-            File f1 = createTempOverlay(doc -> {
-                writeText(doc, client.getClientFullName(), HIPAA_NAME_X, HIPAA_NAME_Y);
-                if (options.isPrintSSN()) writeText(doc, client.getClientSSN(), HIPAA_SSN_X, HIPAA_SSN_Y);
-                if (options.isPrintDOB()) writeText(doc, client.getClientDOB(), HIPAA_DOB_X, HIPAA_DOB_Y);
-                writeText(doc, LocalDate.now().format(DateTimeFormatter.ofPattern("MM/dd/yyyy")), HIPAA_DATE_X, HIPAA_DATE_Y);
-            });
-            specificPageOverlays.put(1, f1.getAbsolutePath());
+        try {
+            // 2. 2026 Fix: Do NOT use try-with-resources to close hipaaDoc here.
+            // PDFBox 3.0 needs the source doc to remain open until the target is saved.
+            PDDocument hipaaDoc = Loader.loadPDF(hipaaFile);
 
-            // Layer 2: HITECH Text (Only if page 2 exists)
-            File f2 = null;
-            if (actualPageCount >= 2) {
-                f2 = createTempOverlay(doc -> {
-                    writeText(doc, client.getClientFullName(), HIT_NAME_X, HIT_NAME_Y);
-                    writeText(doc, client.getClientDOB(), HIT_DOB_X, HIT_DOB_Y);
-                    writeText(doc, provider.getProviderName(), HIT_PROVIDER_X, HIT_PROVIDER_Y);
-                    writeText(doc, "Accident Date Here", HIT_ACCIDENT_X, HIT_ACCIDENT_Y);
-                    writeText(doc, "Present", HIT_PRESENT_X, HIT_PRESENT_Y);
-                });
-                specificPageOverlays.put(2, f2.getAbsolutePath());
+            // 3. FILL: Use HIPAATemplate to stamp Name, DOB, etc. onto the form
+            HIPAATemplate filler = new HIPAATemplate();
+            filler.drawContent(hipaaDoc, client, provider, options, user);
+
+            // 4. MERGE: Import pages into the main letter
+            for (PDPage page : hipaaDoc.getPages()) {
+                // importPage ensures fonts and graphics are copied correctly
+                mainDoc.importPage(page);
             }
 
-            Overlay overlay = new Overlay();
-            overlay.setInputPDF(bundleTemplate);
-            try (PDDocument result = overlay.overlay(specificPageOverlays)) {
-                for (PDPage page : result.getPages()) {
-                    mainDoc.importPage(page);
-                }
-            }
-            f1.delete();
-            if (f2 != null) f2.delete();
+            // Audit: Track the document that was successfully merged
+            System.out.println("Audit: Merged and filled: " + hipaaFile.getName());
+
+        } catch (IOException e) {
+            System.err.println("Error during sideload merge: " + e.getMessage());
         }
     }
 
@@ -173,7 +192,7 @@ public class LetterGenerator {
     }
 
     private static void drawHeader(PDDocument doc, PDPageContentStream cs, Client client) throws IOException {
-        String logoPath = client.getFirmName().contains("Lawfty") ? "/logos/lawfty_logo.png" : "/logos/lm_law_logo.png";
+        String logoPath = client.getFirmName().contains("Lawfty") ? "/logos/lawfty_logo.png" : "/logos/lmlaw_logo.png";
         InputStream is = LetterGenerator.class.getResourceAsStream(logoPath);
         if (is != null) {
             PDImageXObject logo = PDImageXObject.createFromByteArray(doc, is.readAllBytes(), "logo");
@@ -195,5 +214,32 @@ public class LetterGenerator {
         cs.newLineAtOffset(80, 0);
         cs.showText(value != null ? value : "");
         cs.endText();
+    }
+
+    /**
+     * Merges additional PDF files selected in the UI into the final document.
+     */
+    private static void appendAdditionalPdfs(PDDocument mainDoc, LetterOptions options) throws IOException {
+        // Get the list of paths from your LetterOptions (ObservableList)
+        java.util.List<String> paths = options.getAdditionalFiles();
+
+        if (paths == null || paths.isEmpty()) {
+            return;
+        }
+
+        for (String path : paths) {
+            File file = new File(path);
+            if (file.exists()) {
+                // Load the additional document
+                try (PDDocument additionalDoc = Loader.loadPDF(file)) {
+                    // Import each page into our main document
+                    for (PDPage page : additionalDoc.getPages()) {
+                        mainDoc.importPage(page);
+                    }
+                } catch (IOException e) {
+                    System.err.println("Error merging additional file: " + path);
+                }
+            }
+        }
     }
 }
