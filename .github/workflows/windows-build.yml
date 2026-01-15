@@ -20,11 +20,16 @@ jobs:
 
       - name: Generate Windows EXE with jpackage
         run: |
-          # 1. Ensure the output directory exists
+          # 1. Create clean directories for the build
+          if (!(Test-Path staging)) { New-Item -ItemType Directory -Path staging }
           if (!(Test-Path output)) { New-Item -ItemType Directory -Path output }
 
-          # 2. Use the full path to the Java 21 jpackage to avoid version mismatch
-          & "${{ env.JAVA_HOME }}\bin\jpackage.exe" --input target/ `
+          # 2. Copy ONLY the Fat JAR to the staging folder. 
+          # This avoids the "target folder" exclusion issues and ensures jpackage sees the file.
+          Copy-Item "target/LegalRecordsManager-1.0-SNAPSHOT.jar" -Destination "staging/"
+
+          # 3. Run jpackage using the explicit Java 21 path
+          & "${{ env.JAVA_HOME }}\bin\jpackage.exe" --input staging/ `
                    --name LegalRecordsManager `
                    --main-jar LegalRecordsManager-1.0-SNAPSHOT.jar `
                    --main-class me.oscaranaya.legalrecordsmanager.MainLauncher `
