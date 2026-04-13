@@ -57,7 +57,13 @@ public class LetterGenerator {
             }
 
             // Step B: Merge Additional Docs using the 3.0.3 Merger
+            // 1. Keep your original line
             org.apache.pdfbox.multipdf.PDFMergerUtility merger = new org.apache.pdfbox.multipdf.PDFMergerUtility();
+
+// 2. ADD THIS LINE IMMEDIATELY AFTER:
+// This prevents the "scrambled" text by keeping the HIPAA fonts separate from the letter fonts
+            merger.setDocumentMergeMode(org.apache.pdfbox.multipdf.PDFMergerUtility.DocumentMergeMode.PDFBOX_LEGACY_MODE);
+
             merger.setDestinationFileName(finalPath);
 
             // Add the generated letter
