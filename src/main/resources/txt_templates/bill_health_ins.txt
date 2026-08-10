@@ -1,3 +1,5 @@
+<b>    </b>
+
 Dear Sir or Madam,
 
       Please be advised this law firm represents {{client_name}}, who was injured in an accident and received medical treatment at one of your facilities. Enclosed is a signed medical authorization executed by our client. Please forward electronic copies of <b><u>ALL ITEMIZED BILLING STATEMENTS, AS WELL AS ANY CMS1500 AND/OR UB04 FORMS (paid or unpaid)</b></u> for medical services provided from {{date_range}}.

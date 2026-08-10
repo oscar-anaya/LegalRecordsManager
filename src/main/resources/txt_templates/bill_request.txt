@@ -1,8 +1,8 @@
+<b>    </b>
+
 Dear Sir or Madam,
 
       Please be advised this law firm represents {{client_name}}, who was injured in an accident and received medical treatment at one of your facilities. Enclosed is a signed medical authorization executed by our client. Please forward electronic copies of <b><u>ALL ITEMIZED BILLING STATEMENTS, AS WELL AS ANY CMS1500 AND/OR UB04 FORMS (paid or unpaid)</b></u> for medical services provided from {{date_range}}.
-
-      <b>Per our client’s request, please use the enclosed health insurance information for any related outstanding charges (or forward to collection agency), as failure to do timely filing of these charges to client’s health insurance could result in a denial of payment.</b>
 
       <b>REMINDER: Please note HIPAA Regulations 45 CFR 164.524(b)(2) require a response within 30 days. Please upload client’s signed HIPAA Authorization into your system to identify our representation for any follow-ups.</b> Pursuant to the HITECH Act, 42 U.S.C.A. §17935(e)(1), unless otherwise not available electronically, our client wishes this information to be sent in electronic form in PDF format via e-mail, fax (which is received as a PDF attachment), or via Online Direct Download Portal. We will happily pay any reasonable costs for your compliance with this request as long as adhere to the HIPAA & HITECH Act regulations which limit costs to a flat fee of $6.50, OR a reasonable, cost-based fee for the actual labor, portable media, and postage costs ONLY. Please do not bill for per-page paper copies when electronic records have been requested. Please contact my office with any questions. Your prompt attention to this matter is greatly appreciated.
 
